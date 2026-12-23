@@ -27,11 +27,10 @@ button{
  border-radius:14px;background:linear-gradient(135deg,#ffbd38,#ff7928);
  font-size:17px;font-weight:bold
 }
-#status{color:#ffcb54;min-height:28px}
+#status{color:#ffcb54;min-height:28px;line-height:1.8}
 #aim{
  height:180px;border:2px solid #53617f;border-radius:18px;
- margin-top:20px;position:relative;background:#101a2d;
- overflow:hidden
+ margin-top:20px;position:relative;background:#101a2d;overflow:hidden
 }
 #dot{
  width:20px;height:20px;border-radius:50%;
@@ -47,36 +46,95 @@ small{color:#b9c9e2;line-height:2}
 
 <div class="card">
  <h2>اتصال به بازی</h2>
- <input id="room" placeholder="کد اتاق بازی">
- <input id="player" placeholder="نام بازیکن">
- <button onclick="connect()">ورود به اتاق</button>
-
+ <input id="room" placeholder="کد اتاق بازی" maxlength="6">
+ <input id="player" placeholder="نام بازیکن" maxlength="20">
+ <button id="connectBtn">ورود به اتاق</button>
  <div id="status">هنوز متصل نشده‌ای</div>
-
  <div id="aim"><div id="dot"></div></div>
-
- <button onclick="enableMotion()">فعال کردن حسگر حرکت</button>
- <button onclick="throwDart()">🎯 پرتاب دارت</button>
- <small>برای اتصال واقعی به تلویزیون، سرور آنلاین و کد اتاق مشترک لازم است.</small>
+ <button id="motionBtn">فعال کردن حسگر حرکت</button>
+ <button id="throwBtn">🎯 پرتاب دارت</button>
+ <small>ابتدا کد اتاق را از صفحه تلویزیون وارد کن.</small>
 </div>
 
-<script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getDatabase,ref,get,set,update} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyC9RhT30EkdhoCLniYdwDn6QubJQ6GWE",
+ authDomain:"torchi-vr.firebaseapp.com",
+ databaseURL:"https://torchi-vr-default-rtdb.firebaseio.com",
+ projectId:"torchi-vr",
+ storageBucket:"torchi-vr.firebasestorage.app",
+ messagingSenderId:"553747077307",
+ appId:"1:553747077307:web:46caacaca2116a84f7319e"
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+const auth=getAuth(app);
+
 let connected=false;
-let x=0,y=0;
-function connect(){
- const room=document.getElementById("room").value.trim();
- const player=document.getElementById("player").value.trim();
- if(!room||!player){
-  document.getElementById("status").textContent="کد اتاق و نام بازیکن را وارد کن.";
+let x=250,y=250,roomCode="",slot="",uid="";
+let motionEnabled=false;
+
+const statusEl=document.getElementById("status");
+const dot=document.getElementById("dot");
+
+function status(message){statusEl.textContent=message;}
+
+async function connect(){
+ roomCode=document.getElementById("room").value.trim().toUpperCase();
+ const name=document.getElementById("player").value.trim();
+
+ if(!/^[A-Z0-9]{6}$/.test(roomCode)||!name){
+  status("کد ۶ حرفی اتاق و نام بازیکن را وارد کن.");
   return;
  }
- document.getElementById("status").textContent=
- "اطلاعات وارد شد؛ سرور بازی هنوز راه‌اندازی نشده است.";
- connected=true;
+
+ status("در حال اتصال...");
+ try{
+  const result=await signInAnonymously(auth);
+  uid=result.user.uid;
+  const roomRef=ref(db,"rooms/"+roomCode);
+  const snap=await get(roomRef);
+
+  if(!snap.exists()){
+   status("این اتاق پیدا نشد. کد را بررسی کن.");
+   return;
+  }
+
+  const room=snap.val();
+  if(room.players?.p1?.uid===uid)slot="p1";
+  else if(room.players?.p2?.uid===uid)slot="p2";
+  else if(!room.players?.p1)slot="p1";
+  else if(!room.players?.p2)slot="p2";
+  else{
+   status("هر دو جای بازیکن پر شده‌اند.");
+   return;
+  }
+
+  if(room.players?.[slot]){
+   status("این جای بازیکن قبلاً گرفته شده است.");
+   return;
+  }
+
+  await set(ref(db,"rooms/"+roomCode+"/players/"+slot),{
+   uid,name
+  });
+
+  connected=true;
+  status("وصل شدی! بازیکن "+(slot==="p1"?"۱":"۲"));
+ }catch(error){
+  console.error(error);
+  status("اتصال ناموفق بود. قوانین Firebase هنوز باید تنظیم شوند.");
+ }
 }
+
 async function enableMotion(){
  if(!window.DeviceOrientationEvent){
-  document.getElementById("status").textContent="حسگر حرکت در این مرورگر پشتیبانی نمی‌شود.";
+  status("حسگر حرکت در این مرورگر پشتیبانی نمی‌شود.");
   return;
  }
  if(typeof DeviceOrientationEvent.requestPermission==="function"){
@@ -84,27 +142,46 @@ async function enableMotion(){
    const permission=await DeviceOrientationEvent.requestPermission();
    if(permission!=="granted")throw new Error();
   }catch(e){
-   document.getElementById("status").textContent="اجازه حسگر داده نشد.";
+   status("اجازه حسگر داده نشد.");
    return;
   }
  }
- window.addEventListener("deviceorientation",moveAim);
- document.getElementById("status").textContent="حسگر حرکت فعال شد.";
+ if(!motionEnabled){
+  window.addEventListener("deviceorientation",moveAim);
+  motionEnabled=true;
+ }
+ status("حسگر حرکت فعال شد.");
 }
+
 function moveAim(e){
- x=Math.max(-80,Math.min(80,(e.gamma||0)*2));
- y=Math.max(-75,Math.min(75,(e.beta||0)*1.5));
- document.getElementById("dot").style.left=(50+x/2)+"%";
- document.getElementById("dot").style.top=(50+y/2)+"%";
+ const gamma=e.gamma||0;
+ const beta=e.beta||0;
+ x=Math.max(0,Math.min(500,250+gamma*4));
+ y=Math.max(0,Math.min(500,250+beta*3));
+ dot.style.left=(x/5)+"%";
+ dot.style.top=(y/5)+"%";
 }
-function throwDart(){
+
+async function throwDart(){
  if(!connected){
-  document.getElementById("status").textContent="اول اطلاعات اتاق را وارد کن.";
+  status("اول وارد اتاق بازی شو.");
   return;
  }
- document.getElementById("status").textContent=
- "نشانه ثبت شد؛ اتصال به بازی تلویزیون هنوز فعال نیست.";
+ try{
+  await set(ref(db,"rooms/"+roomCode+"/throws/"+slot),{
+   x,y,nonce:Date.now()+"-"+Math.random().toString(36).slice(2),
+   sentAt:Date.now()
+  });
+  status("پرتاب به تلویزیون ارسال شد!");
+ }catch(error){
+  console.error(error);
+  status("ارسال انجام نشد. قوانین Firebase را باید تنظیم کنیم.");
+ }
 }
+
+document.getElementById("connectBtn").addEventListener("click",connect);
+document.getElementById("motionBtn").addEventListener("click",enableMotion);
+document.getElementById("throwBtn").addEventListener("click",throwDart);
 </script>
 </body>
 </html>
