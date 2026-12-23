@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TORCHI VR - Darts</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;min-height:100vh;text-align:center;
+ background:radial-gradient(circle at top,#26365b,#090d1c 75%);
+ color:white;font-family:Tahoma,Arial
+}
+h1{color:#ffbd38}
+p{color:#c3cee2}
+.modes{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:30px}
+.mode,.panel{
+ background:#192640;border:2px solid #405477;
+ border-radius:20px;padding:22px;width:min(90vw,280px)
+}
+button{
+ background:linear-gradient(135deg,#ffbd38,#ff7928);
+ border:0;border-radius:13px;padding:14px 22px;
+ font-size:16px;font-weight:bold;cursor:pointer;margin:8px
+}
+#game{display:none}
+#layout{display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap}
+.boardbox{width:min(92vw,510px);background:#101a2d;padding:10px;border-radius:22px;border:2px solid #53617f}
+svg{width:100%;display:block;touch-action:manipulation}
+.score{font-size:27px;color:#ffcb54;line-height:1.8}
+.panel{width:230px}
+.active{color:#ffcb54}
+#message{min-height:48px;line-height:1.8}
+</style>
+</head>
+<body>
+<h1>🔥 TORCHI VR</h1>
+<p>مسابقه دارت دو نفره</p>
+
+<section id="menu">
+<h2>حالت بازی را انتخاب کن</h2>
+<div class="modes">
+ <div class="mode">
+  <h2>📺 یک تلویزیون</h2>
+  <p>دو بازیکن و دو گوشی</p>
+  <button onclick="startGame('local')">شروع بازی محلی</button>
+ </div>
+ <div class="mode">
+  <h2>🌍 دو تلویزیون</h2>
+  <p>بازی آنلاین از دو مکان</p>
+  <button onclick="startGame('online')">انتخاب بازی آنلاین</button>
+ </div>
+</div>
+</section>
+
+<section id="game">
+<h2 id="modeTitle"></h2>
+<div id="layout">
+ <div class="boardbox">
+  <svg id="board" viewBox="0 0 500 500"></svg>
+ </div>
+ <div class="panel">
+  <h2>امتیازها</h2>
+  <div id="s0" class="score active">بازیکن ۱: 501</div>
+  <div id="s1" class="score">بازیکن ۲: 501</div>
+  <hr>
+  <h3 id="turn">نوبت بازیکن ۱</h3>
+  <p id="throws">پرتاب ۱ از ۳</p>
+  <p id="message">روی تخته دارت کلیک کن.</p>
+  <button onclick="resetGame()">شروع دوباره</button>
+  <button onclick="back()">بازگشت</button>
+ </div>
+</div>
+</section>
+
+<script>
+const svg=document.getElementById("board");
+const NS="http://www.w3.org/2000/svg";
+const numbers=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+let scores=[501,501],player=0,darts=0,finished=false;
+const cx=250,cy=250;
+
+function el(tag,attrs,parent=svg){
+ const e=document.createElementNS(NS,tag);
+ Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));
+ parent.appendChild(e);return e;
+}
+function point(r,a){
+ const rad=(a-90)*Math.PI/180;
+ return [cx+r*Math.cos(rad),cy+r*Math.sin(rad)];
+}
+function wedge(r1,r2,a1,a2){
+ const p1=point(r2,a1),p2=point(r2,a2);
+ const p3=point(r1,a2),p4=point(r1,a1);
+ return `M${p1} A${r2},${r2} 0 0 1 ${p2} L${p3} A${r1},${r1} 0 0 0 ${p4} Z`;
+}
+function drawBoard(){
+ svg.innerHTML="";
+ el("defs",{}); 
+ const defs=svg.querySelector("defs");
+ const filter=el("filter",{id:"shadow",x:"-50%",y:"-50%",width:"200%",height:"200%"},defs);
+ el("feGaussianBlur",{stdDeviation:"2"},filter);
+ el("circle",{cx,cy,r:224,fill:"#05080e",stroke:"#b7bdc8","stroke-width":5});
+ for(let i=0;i<20;i++){
+  const a=i*18-9,b=a+18;
+  const light=i%2===0;
+  el("path",{d:wedge(16,190,a,b),fill:light?"#e9e1d0":"#171b22",stroke:"#9b9b9b","stroke-width":1});
+  el("path",{d:wedge(190,205,a,b),fill:light?"#c72f35":"#27865a",stroke:"#ddd","stroke-width":1});
+  el("path",{d:wedge(98,105,a,b),fill:light?"#27865a":"#c72f35",stroke:"#ddd","stroke-width":1});
+  const p=point(220,i*18);
+  const t=el("text",{x:p[0],y:p[1]+7,fill:"#fff","font-size":19,"font-weight":"bold","text-anchor":"middle"});
+  t.textContent=numbers[i];
+ }
+ el("circle",{cx,cy,r:16,fill:"#27865a",stroke:"#ddd","stroke-width":2});
+ el("circle",{cx,cy,r:7,fill:"#c72f35",stroke:"#fff","stroke-width":2});
+}
+function getScore(x,y){
+ const dx=x-cx,dy=y-cy,r=Math.hypot(dx,dy);
+ if(r>205)return 0;
+ if(r<=7)return 50;
+ if(r<=16)return 25;
+ let a=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;
+ const index=Math.floor(((a+9)%360)/18);
+ const n=numbers[index];
+ if(r>=98&&r<=105)return n*3;
+ if(r>=190&&r<=205)return n*2;
+ return n;
+}
+function drawDart(x,y,index){
+ const angle=Math.atan2(y-cy,x-cx);
+ const dx=Math.cos(angle),dy=Math.sin(angle);
+ const tailX=x+dx*39,tailY=y+dy*39;
+ const sideX=-dy,sideY=dx;
+ const color=index%2===0?"#ffbd38":"#53d9ff";
+ const g=el("g",{});
+ // سایه دارت
+ el("line",{x1:x+2,y1:y+3,x2:tailX+2,y2:tailY+3,
+  stroke:"#000","stroke-width":7,"stroke-linecap":"round",opacity:.5},g);
+ // پره‌ها
+ el("polygon",{points:
+  `${tailX},${tailY} ${tailX-dx*13+sideX*8},${tailY-dy*13+sideY*8} ${tailX-dx*13-sideX*8},${tailY-dy*13-sideY*8}`,
+  fill:color,stroke:"#fff","stroke-width":1},g);
+ // بدنه فلزی
+ el("line",{x1:x,y1:y,x2:tailX,y2:tailY,
+  stroke:"#cbd4df","stroke-width":5,"stroke-linecap":"round"},g);
+ el("line",{x1:x,y1:y,x2:tailX,y2:tailY,
+  stroke:"#fff","stroke-width":1.5,"stroke-linecap":"round"},g);
+ // نوک دارت
+ el("circle",{cx:x,cy:y,r:3,fill:"#fff",stroke:"#333","stroke-width":1},g);
+}
+function startGame(mode){
+ document.getElementById("menu").style.display="none";
+ document.getElementById("game").style.display="block";
+ document.getElementById("modeTitle").textContent=
+ mode==="local"?"بازی با یک تلویزیون":"حالت آنلاین (سرور هنوز لازم است)";
+ resetGame();
+}
+function resetGame(){
+ scores=[501,501];player=0;darts=0;finished=false;
+ drawBoard();update();
+ document.getElementById("message").textContent="پرتاب اول را انجام بده!";
+}
+function update(){
+ document.getElementById("s0").textContent="بازیکن ۱: "+scores[0];
+ document.getElementById("s1").textContent="بازیکن ۲: "+scores[1];
+ document.getElementById("s0").classList.toggle("active",player===0);
+ document.getElementById("s1").classList.toggle("active",player===1);
+ document.getElementById("turn").textContent="نوبت بازیکن "+(player+1);
+ document.getElementById("throws").textContent="پرتاب "+(darts+1)+" از ۳";
+}
+svg.addEventListener("click",e=>{
+ if(finished)return;
+ const rect=svg.getBoundingClientRect();
+ const x=(e.clientX-rect.left)/rect.width*500;
+ const y=(e.clientY-rect.top)/rect.height*500;
+ const hit=getScore(x,y);
+ const next=scores[player]-hit;
+ if(next<0||next===1){
+  document.getElementById("message").textContent="این پرتاب امتیاز ندارد؛ امتیاز قبلی حفظ شد.";
+ }else{
+  scores[player]=next;
+  drawDart(x,y,darts);
+  document.getElementById("message").textContent="امتیاز این پرتاب: "+hit;
+ }
+ if(scores[player]===0){
+  finished=true;
+  document.getElementById("message").textContent="🏆 بازیکن "+(player+1)+" برنده شد!";
+ }else{
+  darts++;
+  if(darts===3){darts=0;player=1-player;}
+ }
+ update();
+});
+function back(){
+ document.getElementById("game").style.display="none";
+ document.getElementById("menu").style.display="block";
+}
+drawBoard();
+</script>
+</body>
+</html>
