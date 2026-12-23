@@ -7,37 +7,17 @@
 <title>TORCHI VR Controller</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;min-height:100vh;padding:25px 18px;
- background:radial-gradient(circle at top,#26365b,#090d1c);
- color:white;font-family:Tahoma,Arial;text-align:center
-}
+body{margin:0;min-height:100vh;padding:22px 16px;background:radial-gradient(circle at top,#26365b,#090d1c);color:white;font-family:Tahoma,Arial;text-align:center}
 h1{color:#ffbd38}
-.card{
- max-width:430px;margin:20px auto;background:#192640;
- border:1px solid #405477;border-radius:22px;padding:24px
-}
-input{
- width:100%;padding:15px;border-radius:12px;
- border:1px solid #66748f;font-size:18px;text-align:center;
- margin:10px 0
-}
-button{
- width:100%;padding:17px;margin-top:12px;border:0;
- border-radius:14px;background:linear-gradient(135deg,#ffbd38,#ff7928);
- font-size:17px;font-weight:bold
-}
-#status{color:#ffcb54;min-height:28px;line-height:1.8}
-#aim{
- height:180px;border:2px solid #53617f;border-radius:18px;
- margin-top:20px;position:relative;background:#101a2d;overflow:hidden
-}
-#dot{
- width:20px;height:20px;border-radius:50%;
- background:#ffbd38;position:absolute;left:50%;top:50%;
- transform:translate(-50%,-50%)
-}
+.card{max-width:430px;margin:18px auto;background:#192640;border:1px solid #405477;border-radius:22px;padding:22px}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #66748f;font-size:18px;text-align:center;margin:8px 0}
+button{width:100%;padding:16px;margin-top:11px;border:0;border-radius:14px;background:linear-gradient(135deg,#ffbd38,#ff7928);font-size:17px;font-weight:bold;cursor:pointer}
+#status{color:#ffcb54;min-height:48px;line-height:1.8}
+#aim{height:220px;border:2px solid #53617f;border-radius:18px;margin-top:18px;position:relative;background:#101a2d;overflow:hidden;touch-action:none}
+#dot{width:20px;height:20px;border-radius:50%;background:#ffbd38;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 15px #ffbd38}
 small{color:#b9c9e2;line-height:2}
+.row{display:flex;gap:8px}
+.row button{flex:1}
 </style>
 </head>
 <body>
@@ -45,24 +25,30 @@ small{color:#b9c9e2;line-height:2}
 <p>کنترلر گوشی دارت</p>
 
 <div class="card">
- <h2>اتصال به بازی</h2>
- <input id="room" placeholder="کد اتاق بازی" maxlength="6">
- <input id="player" placeholder="نام بازیکن" maxlength="20">
- <button id="connectBtn">ورود به اتاق</button>
- <div id="status">هنوز متصل نشده‌ای</div>
- <div id="aim"><div id="dot"></div></div>
- <button id="motionBtn">فعال کردن حسگر حرکت</button>
- <button id="throwBtn">🎯 پرتاب دارت</button>
- <small>ابتدا کد اتاق را از صفحه تلویزیون وارد کن.</small>
+<h2>اتصال به بازی</h2>
+<input id="room" placeholder="کد ۶ حرفی اتاق" maxlength="6" autocomplete="off">
+<input id="player" placeholder="نام بازیکن" maxlength="20">
+<button id="connectBtn">ورود به اتاق</button>
+<div id="status">هنوز متصل نشده‌ای</div>
+
+<div id="aim"><div id="dot"></div></div>
+
+<div class="row">
+<button id="motionBtn">فعال‌کردن حسگر</button>
+<button id="centerBtn">مرکز</button>
+</div>
+
+<button id="throwBtn">🎯 پرتاب دارت</button>
+<small>کد اتاق را از تلویزیون میزبان وارد کن. برای هدف‌گیری می‌توانی نقطه را با لمس جابه‌جا کنی.</small>
 </div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getDatabase,ref,get,set,update} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import {getDatabase,ref,get,set} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 const firebaseConfig={
-apiKey: "AIzaSyC9RhT30EkdhoCLniYdwDn6QubJQ6gWME8",
+ apiKey:"AIzaSyC9RhT30EkdhoCLniYdwDn6QubJQ6gWME8",
  authDomain:"torchi-vr.firebaseapp.com",
  databaseURL:"https://torchi-vr-default-rtdb.firebaseio.com",
  projectId:"torchi-vr",
@@ -74,114 +60,124 @@ apiKey: "AIzaSyC9RhT30EkdhoCLniYdwDn6QubJQ6gWME8",
 const app=initializeApp(firebaseConfig);
 const db=getDatabase(app);
 const auth=getAuth(app);
+const $=id=>document.getElementById(id);
 
-let connected=false;
-let x=250,y=250,roomCode="",slot="",uid="";
-let motionEnabled=false;
+let connected=false,x=250,y=250,roomCode="",slot="",uid="",motionEnabled=false;
+const status=m=>$("status").textContent=m;
+const dot=$("dot");
 
-const statusEl=document.getElementById("status");
-const dot=document.getElementById("dot");
-
-function status(message){statusEl.textContent=message;}
-
+function roomRef(path=""){
+ return ref(db,`rooms/${roomCode}${path?"/"+path:""}`);
+}
+function moveDot(){
+ dot.style.left=(x/5)+"%";
+ dot.style.top=(y/5)+"%";
+}
 async function connect(){
- roomCode=document.getElementById("room").value.trim().toUpperCase();
- const name=document.getElementById("player").value.trim();
+ roomCode=$("room").value.trim().toUpperCase();
+ let name=$("player").value.trim();
 
  if(!/^[A-Z0-9]{6}$/.test(roomCode)||!name){
   status("کد ۶ حرفی اتاق و نام بازیکن را وارد کن.");
   return;
  }
-
  status("در حال اتصال...");
  try{
-  const result=await signInAnonymously(auth);
+  let result=auth.currentUser
+   ?{user:auth.currentUser}
+   :await signInAnonymously(auth);
   uid=result.user.uid;
-  const roomRef=ref(db,"rooms/"+roomCode);
-  const snap=await get(roomRef);
 
+  let snap=await get(roomRef());
   if(!snap.exists()){
-   status("این اتاق پیدا نشد. کد را بررسی کن.");
+   status("اتاق پیدا نشد؛ کد را بررسی کن.");
    return;
   }
 
-  const room=snap.val();
-  if(room.players?.p1?.uid===uid)slot="p1";
-  else if(room.players?.p2?.uid===uid)slot="p2";
-  else if(!room.players?.p1)slot="p1";
-  else if(!room.players?.p2)slot="p2";
+  let room=snap.val(),players=room.players||{};
+
+  if(players.p1?.uid===uid)slot="p1";
+  else if(players.p2?.uid===uid)slot="p2";
+  else if(!players.p1)slot="p1";
+  else if(!players.p2)slot="p2";
   else{
    status("هر دو جای بازیکن پر شده‌اند.");
    return;
   }
 
-  if(room.players?.[slot]){
+  if(players[slot]&&players[slot].uid!==uid){
    status("این جای بازیکن قبلاً گرفته شده است.");
    return;
   }
 
-  await set(ref(db,"rooms/"+roomCode+"/players/"+slot),{
-   uid,name
-  });
-
+  await set(roomRef("players/"+slot),{uid,name});
   connected=true;
   status("وصل شدی! بازیکن "+(slot==="p1"?"۱":"۲"));
- }catch(error){
-  console.error(error);
-  status("اتصال ناموفق بود. قوانین Firebase هنوز باید تنظیم شوند.");
+ }catch(e){
+  console.error(e);
+  status(e.code==="PERMISSION_DENIED"
+   ?"دسترسی رد شد؛ قوانین Firebase یا ورود ناشناس را بررسی کن."
+   :"اتصال ناموفق: "+(e.message||"خطای شبکه"));
  }
 }
-
 async function enableMotion(){
  if(!window.DeviceOrientationEvent){
-  status("حسگر حرکت در این مرورگر پشتیبانی نمی‌شود.");
+  status("حسگر حرکت پشتیبانی نمی‌شود.");
   return;
  }
  if(typeof DeviceOrientationEvent.requestPermission==="function"){
   try{
-   const permission=await DeviceOrientationEvent.requestPermission();
-   if(permission!=="granted")throw new Error();
+   let p=await DeviceOrientationEvent.requestPermission();
+   if(p!=="granted")throw Error();
   }catch(e){
    status("اجازه حسگر داده نشد.");
    return;
   }
  }
  if(!motionEnabled){
-  window.addEventListener("deviceorientation",moveAim);
+  window.addEventListener("deviceorientation",moveAimFromMotion);
   motionEnabled=true;
  }
- status("حسگر حرکت فعال شد.");
+ status("حسگر فعال شد.");
 }
-
-function moveAim(e){
- const gamma=e.gamma||0;
- const beta=e.beta||0;
+function moveAimFromMotion(e){
+ let gamma=e.gamma||0,beta=e.beta||0;
  x=Math.max(0,Math.min(500,250+gamma*4));
- y=Math.max(0,Math.min(500,250+beta*3));
- dot.style.left=(x/5)+"%";
- dot.style.top=(y/5)+"%";
+ y=Math.max(0,Math.min(500,250+(beta-45)*3));
+ moveDot();
 }
-
+$("aim").addEventListener("pointerdown",e=>{
+ let r=$("aim").getBoundingClientRect();
+ x=Math.max(0,Math.min(500,(e.clientX-r.left)/r.width*500));
+ y=Math.max(0,Math.min(500,(e.clientY-r.top)/r.height*500));
+ moveDot();
+});
 async function throwDart(){
  if(!connected){
   status("اول وارد اتاق بازی شو.");
   return;
  }
  try{
-  await set(ref(db,"rooms/"+roomCode+"/throws/"+slot),{
-   x,y,nonce:Date.now()+"-"+Math.random().toString(36).slice(2),
+  await set(roomRef("throws/"+slot),{
+   x,y,
+   nonce:Date.now()+"-"+Math.random().toString(36).slice(2),
    sentAt:Date.now()
   });
-  status("پرتاب به تلویزیون ارسال شد!");
- }catch(error){
-  console.error(error);
-  status("ارسال انجام نشد. قوانین Firebase را باید تنظیم کنیم.");
+  status("پرتاب ارسال شد!");
+ }catch(e){
+  console.error(e);
+  status(e.code==="PERMISSION_DENIED"
+   ?"ارسال رد شد؛ قوانین Firebase را بررسی کن."
+   :"ارسال ناموفق: "+(e.message||"خطای شبکه"));
  }
 }
-
-document.getElementById("connectBtn").addEventListener("click",connect);
-document.getElementById("motionBtn").addEventListener("click",enableMotion);
-document.getElementById("throwBtn").addEventListener("click",throwDart);
+$("connectBtn").onclick=connect;
+$("motionBtn").onclick=enableMotion;
+$("throwBtn").onclick=throwDart;
+$("centerBtn").onclick=()=>{
+ x=250;y=250;moveDot();
+};
+moveDot();
 </script>
 </body>
 </html>
