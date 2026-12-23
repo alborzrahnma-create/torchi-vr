@@ -4,129 +4,118 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TORCHI VR - Darts</title>
+<title>TORCHI VR</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;padding:20px;min-height:100vh;text-align:center;
- background:radial-gradient(circle at top,#26365b,#090d1c 75%);
- color:white;font-family:Tahoma,Arial
-}
+body{margin:0;padding:18px;min-height:100vh;text-align:center;background:radial-gradient(circle at top,#26365b,#090d1c 75%);color:#fff;font-family:Tahoma,Arial}
 h1{color:#ffbd38}
-p{color:#c3cee2}
-.modes{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:30px}
-.mode,.panel{
- background:#192640;border:2px solid #405477;
- border-radius:20px;padding:22px;width:min(90vw,280px)
-}
-button{
- background:linear-gradient(135deg,#ffbd38,#ff7928);
- border:0;border-radius:13px;padding:14px 22px;
- font-size:16px;font-weight:bold;cursor:pointer;margin:8px
-}
+.muted{color:#c3cee2}
+.modes{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:24px}
+.mode,.panel{background:#192640;border:2px solid #405477;border-radius:20px;padding:20px;width:min(92vw,300px)}
+button,input{font:inherit}
+button{background:linear-gradient(135deg,#ffbd38,#ff7928);border:0;border-radius:13px;padding:13px 20px;font-weight:bold;cursor:pointer;margin:7px}
+input{width:min(90%,320px);padding:13px;border-radius:10px;border:1px solid #66748f;text-align:center;font-size:18px;margin:8px}
 #game{display:none}
-#layout{display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap}
+#layout{display:flex;justify-content:center;align-items:flex-start;gap:18px;flex-wrap:wrap}
 .boardbox{width:min(92vw,510px);background:#101a2d;padding:10px;border-radius:22px;border:2px solid #53617f}
 svg{width:100%;display:block;touch-action:manipulation}
-.score{font-size:27px;color:#ffcb54;line-height:1.8}
-.panel{width:260px}
-.active{color:#ffcb54}
+.score{font-size:25px;color:#ffcb54;line-height:1.8}
+.active{color:#fff;text-shadow:0 0 12px #ffbd38}
 #message{min-height:48px;line-height:1.8}
-#roomInfo{
- display:none;background:#101a2d;border:1px solid #ffbd38;
- border-radius:14px;padding:12px;margin:12px 0
-}
-#roomCode{font-size:30px;color:#ffcb54;letter-spacing:5px}
-#aimInfo{color:#53d9ff}
+#roomInfo{display:none;background:#101a2d;border:1px solid #ffbd38;border-radius:14px;padding:12px;margin:12px 0}
+#roomCode{font-size:30px;color:#ffcb54;letter-spacing:5px;direction:ltr}
+#status{color:#ffcb54;line-height:1.8;min-height:28px}
 </style>
 </head>
 <body>
 <h1>🔥 TORCHI VR</h1>
-<p>مسابقه دارت دو نفره</p>
+<p class="muted">مسابقه دارت دو نفره</p>
 
 <section id="menu">
 <h2>حالت بازی را انتخاب کن</h2>
 <div class="modes">
- <div class="mode">
-  <h2>📺 یک تلویزیون</h2>
-  <p>دو بازیکن و دو گوشی</p>
-  <button id="localBtn">شروع بازی محلی</button>
- </div>
- <div class="mode">
-  <h2>🌍 دو تلویزیون</h2>
-  <p>بازی آنلاین از دو مکان</p>
-  <button id="onlineBtn">ساخت اتاق آنلاین</button>
- </div>
+<div class="mode">
+<h2>📺 بازی محلی</h2>
+<p>بازی با کلیک روی تخته</p>
+<button id="localBtn">شروع بازی محلی</button>
 </div>
+<div class="mode">
+<h2>🌍 بازی آنلاین</h2>
+<p>ساخت اتاق برای دو گوشی</p>
+<button id="hostBtn">ساخت اتاق آنلاین</button>
+</div>
+<div class="mode">
+<h2>🖥 تلویزیون دوم</h2>
+<p>نمایش بازی اتاق موجود</p>
+<input id="watchCode" maxlength="6" placeholder="کد اتاق">
+<button id="watchBtn">نمایش اتاق</button>
+</div>
+</div>
+<p id="menuStatus"></p>
 </section>
 
 <section id="game">
 <h2 id="modeTitle"></h2>
 <div id="layout">
- <div class="boardbox">
-  <svg id="board" viewBox="0 0 500 500"></svg>
- </div>
- <div class="panel">
-  <div id="roomInfo">
-   <div>کد اتاق برای اتصال گوشی‌ها:</div>
-   <div id="roomCode">------</div>
-   <p id="playersInfo">در انتظار اتصال دو گوشی...</p>
-  </div>
-  <h2>امتیازها</h2>
-  <div id="s0" class="score active">بازیکن ۱: 501</div>
-  <div id="s1" class="score">بازیکن ۲: 501</div>
-  <hr>
-  <h3 id="turn">نوبت بازیکن ۱</h3>
-  <p id="throws">پرتاب ۱ از ۳</p>
-  <p id="aimInfo"></p>
-  <p id="message">روی تخته دارت کلیک کن.</p>
-  <button id="resetBtn">شروع دوباره</button>
-  <button id="backBtn">بازگشت</button>
- </div>
+<div class="boardbox">
+<svg id="board" viewBox="0 0 500 500"></svg>
+</div>
+<div class="panel">
+<div id="roomInfo">
+<div>کد اتاق برای گوشی‌ها:</div>
+<div id="roomCode">------</div>
+<p id="playersInfo">در انتظار اتصال...</p>
+</div>
+<h2>امتیازها</h2>
+<div id="s0" class="score active">بازیکن ۱: 501</div>
+<div id="s1" class="score">بازیکن ۲: 501</div>
+<hr>
+<h3 id="turn">نوبت بازیکن ۱</h3>
+<p id="throws">پرتاب ۱ از ۳</p>
+<p id="message">آماده بازی</p>
+<button id="resetBtn">شروع دوباره</button>
+<button id="backBtn">بازگشت</button>
+</div>
 </div>
 </section>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {
- getDatabase,ref,set,get,onValue
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
-import {
- getAuth,signInAnonymously
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getDatabase,ref,set,get,onValue} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 const firebaseConfig={
- apiKey: "AIzaSyC9RhT30EkdhoCLniYdwDn6QubJQ6gWME8", 
+ apiKey:"AIzaSyC9RhT30EkdhoCLniYdwDn6QubJQ6gWME8",
  authDomain:"torchi-vr.firebaseapp.com",
  databaseURL:"https://torchi-vr-default-rtdb.firebaseio.com",
  projectId:"torchi-vr",
  storageBucket:"torchi-vr.firebasestorage.app",
  messagingSenderId:"553747077307",
- appId:"1:553747077307:web:46caacaca2116a84f7319e",
- measurementId:"G-SG4DX5LKXG"
+ appId:"1:553747077307:web:46caacaca2116a84f7319e"
 };
 
 const app=initializeApp(firebaseConfig);
 const db=getDatabase(app);
 const auth=getAuth(app);
-
-const svg=document.getElementById("board");
+const $=id=>document.getElementById(id);
+const svg=$("board");
 const NS="http://www.w3.org/2000/svg";
 const numbers=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
-let scores=[501,501],player=0,darts=0,finished=false;
-let gameMode="local",roomCode="",hostUid="";
-let processed={p1:null,p2:null};
-let roomListeners=[];
 const cx=250,cy=250;
 
+let scores=[501,501],player=0,darts=0,finished=false;
+let mode="local",roomCode="",uid="";
+let unsubs=[],seen={p1:null,p2:null},throwsLog=[];
+
 function el(tag,attrs,parent=svg){
- const e=document.createElementNS(NS,tag);
- Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));
- parent.appendChild(e);return e;
+ const n=document.createElementNS(NS,tag);
+ Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));
+ parent.appendChild(n);
+ return n;
 }
 function point(r,a){
- const rad=(a-90)*Math.PI/180;
- return [cx+r*Math.cos(rad),cy+r*Math.sin(rad)];
+ const t=(a-90)*Math.PI/180;
+ return [cx+r*Math.cos(t),cy+r*Math.sin(t)];
 }
 function wedge(r1,r2,a1,a2){
  const p1=point(r2,a1),p2=point(r2,a2);
@@ -137,197 +126,234 @@ function drawBoard(){
  svg.innerHTML="";
  el("circle",{cx,cy,r:224,fill:"#05080e",stroke:"#b7bdc8","stroke-width":5});
  for(let i=0;i<20;i++){
-  const a=i*18-9,b=a+18,light=i%2===0;
-  el("path",{d:wedge(16,190,a,b),fill:light?"#e9e1d0":"#171b22",stroke:"#9b9b9b","stroke-width":1});
-  el("path",{d:wedge(190,205,a,b),fill:light?"#c72f35":"#27865a",stroke:"#ddd","stroke-width":1});
-  el("path",{d:wedge(98,105,a,b),fill:light?"#27865a":"#c72f35",stroke:"#ddd","stroke-width":1});
-  const p=point(220,i*18);
-  const t=el("text",{x:p[0],y:p[1]+7,fill:"#fff","font-size":19,"font-weight":"bold","text-anchor":"middle"});
+  let a=i*18-9,b=a+18,light=i%2===0;
+  el("path",{d:wedge(16,190,a,b),fill:light?"#e9e1d0":"#171b22",stroke:"#9b9b9b"});
+  el("path",{d:wedge(190,205,a,b),fill:light?"#c72f35":"#27865a",stroke:"#ddd"});
+  el("path",{d:wedge(98,105,a,b),fill:light?"#27865a":"#c72f35",stroke:"#ddd"});
+  let p=point(220,i*18);
+  let t=el("text",{x:p[0],y:p[1]+7,fill:"#fff","font-size":19,"font-weight":"bold","text-anchor":"middle"});
   t.textContent=numbers[i];
  }
  el("circle",{cx,cy,r:16,fill:"#27865a",stroke:"#ddd","stroke-width":2});
  el("circle",{cx,cy,r:7,fill:"#c72f35",stroke:"#fff","stroke-width":2});
 }
 function getScore(x,y){
- const r=Math.hypot(x-cx,y-cy);
+ let r=Math.hypot(x-cx,y-cy);
  if(r>205)return 0;
  if(r<=7)return 50;
  if(r<=16)return 25;
- const a=(Math.atan2(y-cy,x-cx)*180/Math.PI+90+360)%360;
- const index=Math.floor(((a+9)%360)/18);
- const n=numbers[index];
+ let a=(Math.atan2(y-cy,x-cx)*180/Math.PI+90+360)%360;
+ let i=Math.floor(((a+9)%360)/18),n=numbers[i];
  if(r>=98&&r<=105)return n*3;
  if(r>=190&&r<=205)return n*2;
  return n;
 }
-function drawDart(x,y,index){
- const angle=Math.atan2(y-cy,x-cx);
- const dx=Math.cos(angle),dy=Math.sin(angle);
- const tailX=x+dx*39,tailY=y+dy*39;
- const sideX=-dy,sideY=dx;
- const color=index%2===0?"#ffbd38":"#53d9ff";
- const g=el("g",{});
- el("line",{x1:x+2,y1:y+3,x2:tailX+2,y2:tailY+3,
-  stroke:"#000","stroke-width":7,"stroke-linecap":"round",opacity:.5},g);
- el("polygon",{points:
-  `${tailX},${tailY} ${tailX-dx*13+sideX*8},${tailY-dy*13+sideY*8} ${tailX-dx*13-sideX*8},${tailY-dy*13-sideY*8}`,
-  fill:color,stroke:"#fff","stroke-width":1},g);
- el("line",{x1:x,y1:y,x2:tailX,y2:tailY,
-  stroke:"#cbd4df","stroke-width":5,"stroke-linecap":"round"},g);
- el("line",{x1:x,y1:y,x2:tailX,y2:tailY,
-  stroke:"#fff","stroke-width":1.5,"stroke-linecap":"round"},g);
- el("circle",{cx:x,cy:y,r:3,fill:"#fff",stroke:"#333","stroke-width":1},g);
+function drawDart(x,y,i){
+ let a=Math.atan2(y-cy,x-cx),dx=Math.cos(a),dy=Math.sin(a);
+ let tx=x+dx*39,ty=y+dy*39,sx=-dy,sy=dx;
+ let c=i%2===0?"#ffbd38":"#53d9ff";
+ let g=el("g",{});
+ el("line",{x1:x,y1:y,x2:tx,y2:ty,stroke:"#cbd4df","stroke-width":5,"stroke-linecap":"round"},g);
+ el("polygon",{points:`${tx},${ty} ${tx-dx*13+sx*8},${ty-dy*13+sy*8} ${tx-dx*13-sx*8},${ty-dy*13-sy*8}`,fill:c,stroke:"#fff"},g);
+ el("circle",{cx:x,cy:y,r:3,fill:"#fff"},g);
 }
-function update(){
- document.getElementById("s0").textContent="بازیکن ۱: "+scores[0];
- document.getElementById("s1").textContent="بازیکن ۲: "+scores[1];
- document.getElementById("s0").classList.toggle("active",player===0);
- document.getElementById("s1").classList.toggle("active",player===1);
- document.getElementById("turn").textContent="نوبت بازیکن "+(player+1);
- document.getElementById("throws").textContent="پرتاب "+(darts+1)+" از ۳";
+function renderLog(log){
+ drawBoard();
+ (log||[]).forEach(d=>drawDart(Number(d.x),Number(d.y),Number(d.index)||0));
 }
-function resetLocal(){
- scores=[501,501];player=0;darts=0;finished=false;
- drawBoard();update();
- document.getElementById("message").textContent="پرتاب اول را انجام بده!";
+function updateUI(){
+ $("s0").textContent="بازیکن ۱: "+scores[0];
+ $("s1").textContent="بازیکن ۲: "+scores[1];
+ $("s0").classList.toggle("active",player===0);
+ $("s1").classList.toggle("active",player===1);
+ $("turn").textContent="نوبت بازیکن "+(player+1);
+ $("throws").textContent="پرتاب "+(darts+1)+" از ۳";
+}
+function showState(s){
+ if(!s)return;
+ scores=Array.isArray(s.scores)?s.scores:[501,501];
+ player=Number(s.player)||0;
+ darts=Number(s.darts)||0;
+ finished=!!s.finished;
+ throwsLog=Array.isArray(s.log)?s.log:[];
+ renderLog(throwsLog);
+ updateUI();
+ if(finished)$("message").textContent="🏆 بازیکن "+(scores[0]===0?1:2)+" برنده شد!";
 }
 function clearListeners(){
- roomListeners.forEach(unsub=>unsub());
- roomListeners=[];
+ unsubs.forEach(f=>f());
+ unsubs=[];
 }
-function roomPath(path){
- return ref(db,`rooms/${roomCode}/${path}`);
+function roomRef(path=""){
+ return ref(db,`rooms/${roomCode}${path?"/"+path:""}`);
 }
-function makeCode(){
- return Math.random().toString(36).substring(2,8).toUpperCase();
+function code6(){
+ return Math.random().toString(36).slice(2,8).toUpperCase();
 }
-async function createOnlineRoom(){
+async function login(){
+ if(!auth.currentUser){
+  const c=await signInAnonymously(auth);
+  uid=c.user.uid;
+ }else uid=auth.currentUser.uid;
+}
+function resetLocal(){
+ scores=[501,501];player=0;darts=0;finished=false;throwsLog=[];
+ drawBoard();updateUI();
+ $("message").textContent="پرتاب اول را انجام بده!";
+}
+function friendly(e){
+ if(e?.code==="PERMISSION_DENIED"||String(e?.message).includes("PERMISSION_DENIED"))
+  return "دسترسی Firebase رد شد؛ قوانین Rules را بررسی کن.";
+ return e?.message||"خطای ناشناخته";
+}
+async function createRoom(){
  clearListeners();
- document.getElementById("message").textContent="در حال اتصال به Firebase...";
+ $("message").textContent="در حال اتصال به Firebase...";
  try{
-  const credential=await signInAnonymously(auth);
-  hostUid=credential.user.uid;
-  let code,roomRef,exists=true;
-  while(exists){
-   code=makeCode();
-   roomRef=ref(db,"rooms/"+code);
-   const snapshot=await get(roomRef);
-   exists=snapshot.exists();
-  }
+  await login();
+  let code,snap;
+  do{
+   code=code6();
+   snap=await get(ref(db,"rooms/"+code));
+  }while(snap.exists());
+
   roomCode=code;
-  scores=[501,501];player=0;darts=0;finished=false;
-  processed={p1:null,p2:null};
-  await set(roomRef,{
-   host:hostUid,
-   players:{p1:null,p2:null},
-   state:{scores:[501,501],player:0,darts:0,finished:false,log:[]},
-   createdAt:Date.now()
+  await set(roomRef("host"),uid);
+  await set(roomRef("state"),{
+   scores:[501,501],player:0,darts:0,finished:false,log:[]
   });
-  document.getElementById("roomCode").textContent=roomCode;
-  document.getElementById("roomInfo").style.display="block";
-  document.getElementById("playersInfo").textContent="در انتظار اتصال گوشی‌ها...";
-  document.getElementById("message").textContent="اتاق ساخته شد. کد را در هر دو گوشی وارد کن.";
-  listenForPlayers();
-  listenForThrows();
- }catch(error){
-  console.error(error);
-  document.getElementById("message").textContent="اتصال ناموفق بود. قوانین دیتابیس یا اینترنت را بررسی کن.";
+  await set(roomRef("createdAt"),Date.now());
+
+  $("roomCode").textContent=roomCode;
+  $("roomInfo").style.display="block";
+  $("message").textContent="اتاق ساخته شد؛ کد را در گوشی‌ها وارد کن.";
+  listenAsHost();
+ }catch(e){
+  console.error(e);
+  $("message").textContent="ساخت اتاق ناموفق بود: "+friendly(e);
  }
 }
-function listenForPlayers(){
- const unsub=onValue(roomPath("players"),snapshot=>{
-  const players=snapshot.val()||{};
-  const a=players.p1?"متصل":"منتظر";
-  const b=players.p2?"متصل":"منتظر";
-  document.getElementById("playersInfo").textContent=`گوشی اول: ${a} | گوشی دوم: ${b}`;
- });
- roomListeners.push(unsub);
-}
-function listenForThrows(){
+function listenAsHost(){
+ unsubs.push(onValue(roomRef("players"),s=>{
+  let p=s.val()||{};
+  $("playersInfo").textContent=
+   `گوشی اول: ${p.p1?"متصل":"منتظر"} | گوشی دوم: ${p.p2?"متصل":"منتظر"}`;
+ }));
  ["p1","p2"].forEach((slot,index)=>{
-  const unsub=onValue(roomPath("throws/"+slot),snapshot=>{
-   const command=snapshot.val();
-   if(!command||!command.nonce||processed[slot]===command.nonce)return;
-   processed[slot]=command.nonce;
-   handlePhoneThrow(index,command);
-  });
-  roomListeners.push(unsub);
+  unsubs.push(onValue(roomRef("throws/"+slot),s=>{
+   let c=s.val();
+   if(!c||!c.nonce||seen[slot]===c.nonce)return;
+   seen[slot]=c.nonce;
+   processPhoneThrow(index,c);
+  }));
  });
 }
-async function saveState(){
- await set(roomPath("state"),{
-  scores,player,darts,finished,
-  log:window.dartLog||[]
- });
-}
-async function handlePhoneThrow(index,command){
- if(finished)return;
+async function processPhoneThrow(index,c){
+ if(mode!=="host"||finished)return;
  if(index!==player){
-  document.getElementById("message").textContent="نوبت بازیکن دیگر است؛ پرتاب دریافت نشد.";
+  $("message").textContent="نوبت بازیکن دیگر است؛ پرتاب نادیده گرفته شد.";
   return;
  }
- const x=Math.max(0,Math.min(500,Number(command.x)));
- const y=Math.max(0,Math.min(500,Number(command.y)));
+ let x=Number(c.x),y=Number(c.y);
  if(!Number.isFinite(x)||!Number.isFinite(y))return;
  applyThrow(x,y,true);
 }
-function applyThrow(x,y,fromPhone=false){
+function applyThrow(x,y,online=false){
  if(finished)return;
- const hit=getScore(x,y);
- const next=scores[player]-hit;
+ let hit=getScore(x,y),next=scores[player]-hit;
  if(next<0||next===1){
-  document.getElementById("message").textContent="این پرتاب امتیاز ندارد؛ امتیاز قبلی حفظ شد.";
+  $("message").textContent="این پرتاب امتیاز ندارد؛ امتیاز قبلی حفظ شد.";
  }else{
   scores[player]=next;
+  throwsLog.push({x,y,index:darts,player});
   drawDart(x,y,darts);
-  window.dartLog=window.dartLog||[];
-  window.dartLog.push({x,y,index:darts,player});
-  document.getElementById("message").textContent="امتیاز این پرتاب: "+hit;
+  $("message").textContent="امتیاز این پرتاب: "+hit;
  }
  if(scores[player]===0){
   finished=true;
-  document.getElementById("message").textContent="🏆 بازیکن "+(player+1)+" برنده شد!";
+  $("message").textContent="🏆 بازیکن "+(player+1)+" برنده شد!";
  }else{
   darts++;
   if(darts===3){darts=0;player=1-player;}
  }
- update();
- if(fromPhone)saveState().catch(console.error);
+ updateUI();
+ if(online)saveState().catch(e=>{
+  $("message").textContent="ذخیره وضعیت ناموفق: "+friendly(e);
+ });
 }
-function startGame(mode){
- gameMode=mode;
- document.getElementById("menu").style.display="none";
- document.getElementById("game").style.display="block";
- document.getElementById("modeTitle").textContent=
-  mode==="local"?"بازی با یک تلویزیون":"بازی آنلاین با دو گوشی";
- document.getElementById("roomInfo").style.display="none";
- resetLocal();
- if(mode==="online")createOnlineRoom();
+async function saveState(){
+ await set(roomRef("state"),{scores,player,darts,finished,log:throwsLog});
 }
-function resetGame(){
- if(gameMode==="online"){
-  document.getElementById("message").textContent="برای شروع دوباره، اتاق جدید بساز.";
+async function watchRoom(){
+ clearListeners();
+ roomCode=$("watchCode").value.trim().toUpperCase();
+ if(!/^[A-Z0-9]{6}$/.test(roomCode)){
+  $("menuStatus").textContent="کد اتاق باید ۶ حرف باشد.";
   return;
  }
+ try{
+  await login();
+  let s=await get(roomRef());
+  if(!s.exists()){
+   $("menuStatus").textContent="اتاق پیدا نشد.";
+   return;
+  }
+  mode="watch";
+  $("menu").style.display="none";
+  $("game").style.display="block";
+  $("modeTitle").textContent="نمایش زنده اتاق "+roomCode;
+  $("roomInfo").style.display="block";
+  $("roomCode").textContent=roomCode;
+  $("message").textContent="در حال دریافت وضعیت بازی...";
+  unsubs.push(onValue(roomRef("state"),snap=>showState(snap.val())));
+  unsubs.push(onValue(roomRef("players"),snap=>{
+   let p=snap.val()||{};
+   $("playersInfo").textContent=
+    `گوشی اول: ${p.p1?"متصل":"منتظر"} | گوشی دوم: ${p.p2?"متصل":"منتظر"}`;
+  }));
+ }catch(e){
+  $("menuStatus").textContent="اتصال ناموفق: "+friendly(e);
+  console.error(e);
+ }
+}
+function startLocal(){
+ mode="local";
+ $("menu").style.display="none";
+ $("game").style.display="block";
+ $("modeTitle").textContent="بازی محلی";
+ $("roomInfo").style.display="none";
  resetLocal();
 }
 function back(){
  clearListeners();
  roomCode="";
- document.getElementById("game").style.display="none";
- document.getElementById("menu").style.display="block";
+ $("game").style.display="none";
+ $("menu").style.display="block";
 }
-document.getElementById("localBtn").addEventListener("click",()=>startGame("local"));
-document.getElementById("onlineBtn").addEventListener("click",()=>startGame("online"));
-document.getElementById("resetBtn").addEventListener("click",resetGame);
-document.getElementById("backBtn").addEventListener("click",back);
-
+$("localBtn").onclick=startLocal;
+$("hostBtn").onclick=()=>{
+ mode="host";
+ $("menu").style.display="none";
+ $("game").style.display="block";
+ $("modeTitle").textContent="تلویزیون میزبان";
+ $("roomInfo").style.display="none";
+ resetLocal();
+ createRoom();
+};
+$("watchBtn").onclick=watchRoom;
+$("resetBtn").onclick=async()=>{
+ if(mode==="local")resetLocal();
+ else if(mode==="host"){
+  resetLocal();
+  try{await saveState();}
+  catch(e){$("message").textContent=friendly(e);}
+ }else $("message").textContent="شروع دوباره فقط از تلویزیون میزبان انجام می‌شود.";
+};
+$("backBtn").onclick=back;
 svg.addEventListener("click",e=>{
- if(gameMode!=="local"||finished)return;
- const rect=svg.getBoundingClientRect();
- const x=(e.clientX-rect.left)/rect.width*500;
- const y=(e.clientY-rect.top)/rect.height*500;
- applyThrow(x,y,false);
+ if(mode!=="local"||finished)return;
+ let r=svg.getBoundingClientRect();
+ applyThrow((e.clientX-r.left)/r.width*500,(e.clientY-r.top)/r.height*500,false);
 });
 drawBoard();
 </script>
